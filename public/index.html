@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Word Game</title>
+<style>
+  :root {
+    --red: #e74c3c;
+    --blue: #2980b9;
+    --red-tint: #fdf0f0;
+    --blue-tint: #f0f6fd;
+    --neutral: #f5f5f5;
+    --dark: #2c3e50;
+    --border: #e0e0e0;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    min-height: 100vh;
+    background: #ffffff;
+    color: var(--dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  h1, h2, h3 { margin-top: 0; }
+  .hidden { display: none !important; }
+
+  .container {
+    width: 100%;
+    max-width: 480px;
+  }
+  .container.wide { max-width: 680px; }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  /* ---------- Lobby ---------- */
+  .lobby-title {
+    text-align: center;
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #95a5a6;
+    margin: 0 0 24px;
+    font-size: 14px;
+  }
+  .field-label {
+    display: block;
+    font-size: 13px;
+    color: #7f8c8d;
+    margin: 18px 0 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  input[type=text] {
+    padding: 12px 14px;
+    font-size: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 100%;
+    font-family: inherit;
+    transition: border-color 0.15s ease;
+  }
+  input[type=text]:focus {
+    outline: none;
+    border-color: var(--dark);
+  }
+
+  button {
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--dark);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.05s ease;
+    font-family: inherit;
+  }
+  button:hover { opacity: 0.85; }
+  button:active { transform: scale(0.98); }
+  button:disabled { background: #ccc; color: #888; cursor: not-allowed; opacity: 1; }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--dark);
+    color: var(--dark);
+  }
+  .btn-outline:hover { background: var(--neutral); opacity: 1; }
+
+  .btn-block { width: 100%; }
+  .btn-row { display: flex; gap: 10px; margin-top: 22px; }
+  .btn-row > button { flex: 1; }
+
+  /* ---------- Role selection ---------- */
+  .role-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 4px 0;
+  }
+  .role-option {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 12px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .role-option:hover { background: var(--neutral); }
+  .role-option[data-role^="red_"] { border-left-color: var(--red); }
+  .role-option[data-role^="blue_"] { border-left-color: var(--blue); }
+  .role-option.selected[data-role^="red_"] { background: var(--red-tint); border-color: var(--red); }
+  .role-option.selected[data-role^="blue_"] { background: var(--blue-tint); border-color: var(--blue); }
+
+  /* ---------- Waiting room ---------- */
+  .game-id-code {
+    font-family: "SF Mono", "Consolas", monospace;
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.15em;
+    background: var(--neutral);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 12px 0 20px;
+  }
+  .your-role-line {
+    text-align: center;
+    color: #7f8c8d;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+  .waiting-hint {
+    text-align: center;
+    color: #95a5a6;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .roles-status {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .role-chip {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .role-chip[data-role^="red_"] { border-left-color: var(--red); }
+  .role-chip[data-role^="blue_"] { border-left-color: var(--blue); }
+  .role-chip.filled { background: var(--neutral); }
+  .role-chip.disconnected { background: #fdebd0; }
+  .chip-icon { font-size: 15px; }
+
+  /* ---------- Game header ---------- */
+  .scoreboard {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .score-box {
+    flex: 1;
+    text-align: center;
+    padding: 14px 10px;
+    border-radius: 10px;
+    color: #fff;
+  }
+  .score-box .score-value {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .score-box .score-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+    margin-top: 4px;
+  }
+  .score-red { background: var(--red); }
+  .score-blue { background: var(--blue); }
+  .vs-divider {
+    align-self: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #bbb;
+    padding: 0 4px;
+  }
+
+  .images-left-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .images-left-pill {
+    background: var(--neutral);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #7f8c8d;
+  }
+
+  .turn-pill {
+    text-align: center;
+    margin: 0 auto 14px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .turn-pill.turn-red { background: var(--red-tint); color: var(--red); }
+  .turn-pill.turn-blue { background: var(--blue-tint); color: var(--blue); }
+
+  .status-line {
+    text-align: center;
+    color: #95a5a6;
+    font-size: 13px;
+    margin: 4px 0;
+    min-height: 1em;
+  }
+
+  .error-banner {
+    background: #fdecea;
+    color: var(--red);
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* ---------- Board ---------- */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 16px 0;
+  }
+  .cell {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 4px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    word-break: break-word;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+    transition: outline 0.1s ease;
+  }
+  .cell.owner-red { background: var(--red); color: #fff; border-color: var(--red); }
+  .cell.owner-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .cell.clickable { cursor: pointer; }
+  .cell.clickable:hover { outline: 2px solid var(--dark); outline-offset: 1px; }
+
+  /* ---------- Clue giver panel ---------- */
+  #clue-giver-panel, #player-panel {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .section-label {
+    font-size: 13px;
+    color: #7f8c8d;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+  .target-word {
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+    color: #fff;
+    background: var(--dark);
+    border-radius: 999px;
+    padding: 14px 20px;
+    margin: 8px 0 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .image-grid.large {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .image-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 3px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.1s ease;
+    display: block;
+  }
+  .image-thumb:hover { border-color: #bbb; }
+  .image-thumb.selected {
+    border-color: var(--dark);
+    transform: scale(1.05);
+  }
+  .image-grid.team-red .image-thumb.selected { border-color: var(--red); }
+  .image-grid.team-blue .image-thumb.selected { border-color: var(--blue); }
+  .image-thumb.static {
+    cursor: default;
+    width: 120px;
+    height: 120px;
+    aspect-ratio: auto;
+    border-color: var(--border);
+  }
+  .image-thumb.static:hover { transform: none; border-color: var(--border); }
+
+  #submit-clue-btn { margin-top: 6px; }
+  #clue-giver-panel.team-red #submit-clue-btn { background: var(--red); }
+  #clue-giver-panel.team-blue #submit-clue-btn { background: var(--blue); }
+
+  .player-instruction {
+    text-align: center;
+    color: #7f8c8d;
+    font-size: 14px;
+    margin: 14px 0;
+  }
+
+  .pass-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+  #pass-btn.btn-outline {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border-color: var(--border);
+    color: #95a5a6;
+  }
+  #pass-btn.btn-outline:hover { border-color: var(--dark); color: var(--dark); }
+
+  /* ---------- Game over ---------- */
+  .winner-text {
+    font-size: 26px;
+    font-weight: 800;
+    text-align: center;
+    margin: 8px 0 18px;
+  }
+  .winner-text.winner-red { color: var(--red); }
+  .winner-text.winner-blue { color: var(--blue); }
+  .winner-text.winner-tie { color: var(--dark); }
+
+  @media (max-width: 400px) {
+    .card { padding: 18px; }
+    .target-word { font-size: 18px; }
+    .score-box .score-value { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+  <div id="error-banner" class="error-banner hidden" style="width:100%; max-width:680px;"></div>
+
+  <!-- LOBBY -->
+  <div id="lobby" class="container">
+    <div class="card">
+      <h1 class="lobby-title">Image Word Game</h1>
+      <p class="subtitle">A visual word guessing game for 4 players</p>
+
+      <button id="create-game-btn" class="btn-outline btn-block">Create New Game</button>
+
+      <label class="field-label" for="game-id-input">Or join an existing game</label>
+      <input type="text" id="game-id-input" placeholder="Game ID">
+
+      <label class="field-label">Choose your role</label>
+      <div class="role-options" id="role-options">
+        <div class="role-option" data-role="red_clue_giver">Red Clue Giver</div>
+        <div class="role-option" data-role="red_player">Red Player</div>
+        <div class="role-option" data-role="blue_clue_giver">Blue Clue Giver</div>
+        <div class="role-option" data-role="blue_player">Blue Player</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="join-game-btn">Join Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WAITING ROOM -->
+  <div id="waiting" class="container hidden">
+    <div class="card">
+      <h2>Waiting Room</h2>
+      <div class="game-id-code" id="waiting-game-id"></div>
+      <p class="your-role-line">Your role: <strong id="waiting-your-role"></strong></p>
+      <p class="waiting-hint">Waiting for all 4 roles to be filled...</p>
+      <div class="roles-status" id="roles-status"></div>
+    </div>
+  </div>
+
+  <!-- GAME VIEW -->
+  <div id="game" class="container wide hidden">
+    <div class="card">
+      <h2>Game <span id="game-id-label"></span></h2>
+
+      <div class="scoreboard">
+        <div class="score-box score-red">
+          <div class="score-value" id="red-score">0</div>
+          <div class="score-label">Red</div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="score-box score-blue">
+          <div class="score-value" id="blue-score">0</div>
+          <div class="score-label">Blue</div>
+        </div>
+      </div>
+
+      <div class="images-left-row">
+        <span class="images-left-pill" id="red-images-left"></span>
+        <span class="images-left-pill" id="blue-images-left"></span>
+      </div>
+
+      <div class="turn-pill" id="turn-indicator"></div>
+      <div class="status-line" id="status-line"></div>
+      <div class="status-line" id="exhaustion-info"></div>
+
+      <div id="board" class="board"></div>
+
+      <!-- Clue giver panel -->
+      <div id="clue-giver-panel" class="hidden">
+        <div class="section-label">Target Word</div>
+        <div class="target-word" id="target-word"></div>
+        <div class="section-label">Your Images (click to select, then submit)</div>
+        <div class="image-grid" id="clue-image-grid"></div>
+        <button id="submit-clue-btn" class="btn-block">Submit Clues</button>
+      </div>
+
+      <!-- Player panel -->
+      <div id="player-panel" class="hidden">
+        <div class="section-label">Clues from your partner</div>
+        <div class="image-grid large" id="selected-image-grid"></div>
+        <p class="player-instruction">Select a word from the board above</p>
+        <div class="pass-row">
+          <button id="pass-btn" class="btn-outline">Pass</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameover" class="container wide hidden">
+    <div class="card">
+      <h2>Game Over</h2>
+      <div class="winner-text" id="winner-text"></div>
+      <div class="scoreboard">
+        <div class="score-box score-red">
+          <div class="score-value" id="final-red-score">0</div>
+          <div class="score-label">Red</div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="score-box score-blue">
+          <div class="score-value" id="final-blue-score">0</div>
+          <div class="score-label">Blue</div>
+        </div>
+      </div>
+      <div id="final-board" class="board"></div>
+    </div>
+  </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+
+  let currentGameId = null;
+  let currentRole = null;
+  let selectedRole = null;
+  let selectedImageIds = new Set();
+
+  const errorBanner = document.getElementById('error-banner');
+  function showError(msg) {
+    errorBanner.textContent = msg;
+    errorBanner.classList.remove('hidden');
+    setTimeout(() => errorBanner.classList.add('hidden'), 4000);
+  }
+
+  // ---------- Lobby ----------
+  document.getElementById('create-game-btn').addEventListener('click', () => {
+    socket.emit('create_game');
+  });
+
+  document.querySelectorAll('.role-option').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.role-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedRole = el.dataset.role;
+    });
+  });
+
+  document.getElementById('join-game-btn').addEventListener('click', () => {
+    const gameId = document.getElementById('game-id-input').value.trim().toUpperCase();
+    if (!gameId) return showError('Enter a game ID (or create a new game first)');
+    if (!selectedRole) return showError('Choose a role');
+    socket.emit('join_game', { game_id: gameId, role: selectedRole });
+  });
+
+  // ---------- Socket handlers ----------
+  socket.on('error', (err) => {
+    showError(err.message || 'Error');
+  });
+
+  socket.on('game_state', (state) => {
+    currentGameId = state.id;
+    currentRole = state.your_role;
+    document.getElementById('game-id-input').value = state.id;
+    render(state);
+  });
+
+  socket.on('game_update', (state) => {
+    // ignore generic public updates if we have a role-specific one expected,
+    // but if this update isn't for us (your_role null) and we already joined, ignore
+    if (state.your_role === null && currentRole !== null) return;
+    if (state.id !== currentGameId) return;
+    render(state);
+  });
+
+  // ---------- Rendering ----------
+  function render(state) {
+    document.getElementById('lobby').classList.toggle('hidden', !!currentRole);
+
+    if (state.state === 'waiting') {
+      showWaitingRoom(state);
+    } else if (state.state === 'playing') {
+      showGame(state);
+    } else if (state.state === 'finished') {
+      showGameOver(state);
+    }
+  }
+
+  function showWaitingRoom(state) {
+    document.getElementById('waiting').classList.remove('hidden');
+    document.getElementById('game').classList.add('hidden');
+    document.getElementById('gameover').classList.add('hidden');
+
+    document.getElementById('waiting-game-id').textContent = state.id;
+    document.getElementById('waiting-your-role').textContent = currentRole ? formatRole(currentRole) : '(spectator)';
+
+    const rolesStatus = document.getElementById('roles-status');
+    rolesStatus.innerHTML = '';
+    for (const [role, info] of Object.entries(state.roles)) {
+      const chip = document.createElement('div');
+      chip.className = 'role-chip' + (info.filled ? ' filled' : '');
+      chip.dataset.role = role;
+      const icon = document.createElement('span');
+      icon.className = 'chip-icon';
+      icon.textContent = info.filled ? '✓' : '○';
+      chip.appendChild(icon);
+      chip.appendChild(document.createTextNode(formatRole(role)));
+      rolesStatus.appendChild(chip);
+    }
+  }
+
+  function formatRole(role) {
+    return role.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function showGame(state) {
+    document.getElementById('waiting').classList.add('hidden');
+    document.getElementById('game').classList.remove('hidden');
+    document.getElementById('gameover').classList.add('hidden');
+
+    document.getElementById('game-id-label').textContent = '(' + state.id + ')';
+    document.getElementById('red-score').textContent = state.red_score;
+    document.getElementById('blue-score').textContent = state.blue_score;
+
+    document.getElementById('red-images-left').textContent = `🟥 ${state.red_images_count} images left`;
+    document.getElementById('blue-images-left').textContent = `🟦 ${state.blue_images_count} images left`;
+
+    const turnIndicator = document.getElementById('turn-indicator');
+    const teamEmoji = state.current_team === 'red' ? '🔴' : '🔵';
+    const phaseText = state.phase === 'clue_phase' ? 'Choosing clue' : 'Guessing';
+    turnIndicator.textContent = `${teamEmoji} ${state.current_team.toUpperCase()}'S TURN — ${phaseText}`;
+    turnIndicator.className = 'turn-pill turn-' + state.current_team;
+
+    // disconnect status line
+    const statusLine = document.getElementById('status-line');
+    const disconnected = Object.entries(state.roles)
+      .filter(([role, info]) => info.filled && !info.connected)
+      .map(([role]) => formatRole(role));
+    statusLine.textContent = disconnected.length
+      ? `Disconnected: ${disconnected.join(', ')} (game paused for them)`
+      : '';
+
+    // exhaustion info
+    const exInfo = document.getElementById('exhaustion-info');
+    let exText = '';
+    if (state.red_exhausted) exText += 'Red team is out of images. ';
+    if (state.blue_exhausted) exText += 'Blue team is out of images. ';
+    exInfo.textContent = exText;
+
+    renderBoard(state, document.getElementById('board'));
+
+    const isRedClue = currentRole === 'red_clue_giver';
+    const isBlueClue = currentRole === 'blue_clue_giver';
+    const isRedPlayer = currentRole === 'red_player';
+    const isBluePlayer = currentRole === 'blue_player';
+
+    const clueGiverPanel = document.getElementById('clue-giver-panel');
+    const playerPanel = document.getElementById('player-panel');
+
+    const isMyTeamsClueTurn =
+      (isRedClue && state.current_team === 'red') ||
+      (isBlueClue && state.current_team === 'blue');
+
+    const isMyTeamsGuessTurn =
+      (isRedPlayer && state.current_team === 'red') ||
+      (isBluePlayer && state.current_team === 'blue');
+
+    if ((isRedClue || isBlueClue) && isMyTeamsClueTurn && state.phase === 'clue_phase') {
+      clueGiverPanel.classList.remove('hidden');
+      clueGiverPanel.classList.remove('team-red', 'team-blue');
+      clueGiverPanel.classList.add('team-' + state.current_team);
+      document.getElementById('target-word').textContent = state.active_target || '';
+      const clueGrid = document.getElementById('clue-image-grid');
+      clueGrid.classList.remove('team-red', 'team-blue');
+      clueGrid.classList.add('team-' + state.current_team);
+      renderImageGrid(state.your_images || [], clueGrid, true);
+    } else if (isRedClue || isBlueClue) {
+      clueGiverPanel.classList.add('hidden');
+    }
+
+    if ((isRedPlayer || isBluePlayer) && isMyTeamsGuessTurn && state.phase === 'guess_phase') {
+      playerPanel.classList.remove('hidden');
+      renderImageGrid(state.selected_images || [], document.getElementById('selected-image-grid'), false);
+      const passUsed = !!state[state.current_team + '_pass_used'];
+      const passBtn = document.getElementById('pass-btn');
+      passBtn.disabled = passUsed;
+      passBtn.textContent = passUsed ? 'Pass (already used)' : 'Pass';
+    } else if (isRedPlayer || isBluePlayer) {
+      playerPanel.classList.add('hidden');
+    }
+
+    if (!isRedClue && !isBlueClue) clueGiverPanel.classList.add('hidden');
+    if (!isRedPlayer && !isBluePlayer) playerPanel.classList.add('hidden');
+  }
+
+  function renderBoard(state, boardEl, clickable) {
+    boardEl.innerHTML = '';
+    const isRedPlayer = currentRole === 'red_player';
+    const isBluePlayer = currentRole === 'blue_player';
+    const isMyTeamsGuessTurn =
+      (isRedPlayer && state.current_team === 'red') ||
+      (isBluePlayer && state.current_team === 'blue');
+    const canGuess = clickable !== false && isMyTeamsGuessTurn && state.phase === 'guess_phase' && state.state === 'playing';
+
+    const sorted = state.board.slice().sort((a, b) => a.pos - b.pos);
+    for (const cell of sorted) {
+      const div = document.createElement('div');
+      div.className = 'cell';
+      if (cell.owner === 'red') div.classList.add('owner-red');
+      if (cell.owner === 'blue') div.classList.add('owner-blue');
+      div.textContent = cell.word;
+
+      if (canGuess && cell.owner === null) {
+        div.classList.add('clickable');
+        div.addEventListener('click', () => {
+          socket.emit('make_guess', { game_id: state.id, role: currentRole, word: cell.word });
+        });
+      }
+      boardEl.appendChild(div);
+    }
+  }
+
+  function renderImageGrid(images, gridEl, selectable) {
+    gridEl.innerHTML = '';
+    if (!selectable) {
+      selectedImageIds.clear();
+    }
+    for (const img of images) {
+      const el = document.createElement('img');
+      el.className = 'image-thumb' + (selectable ? '' : ' static');
+      el.src = img.url;
+      if (selectable) {
+        if (selectedImageIds.has(img.id)) el.classList.add('selected');
+        el.addEventListener('click', () => {
+          if (selectedImageIds.has(img.id)) {
+            selectedImageIds.delete(img.id);
+            el.classList.remove('selected');
+          } else {
+            selectedImageIds.add(img.id);
+            el.classList.add('selected');
+          }
+        });
+      }
+      gridEl.appendChild(el);
+    }
+  }
+
+  document.getElementById('submit-clue-btn').addEventListener('click', () => {
+    if (selectedImageIds.size === 0) return showError('Select at least one image');
+    socket.emit('submit_clue', {
+      game_id: currentGameId,
+      role: currentRole,
+      image_ids: Array.from(selectedImageIds),
+    });
+    selectedImageIds.clear();
+  });
+
+  document.getElementById('pass-btn').addEventListener('click', () => {
+    socket.emit('use_pass', { game_id: currentGameId, role: currentRole });
+  });
+
+  function showGameOver(state) {
+    document.getElementById('waiting').classList.add('hidden');
+    document.getElementById('game').classList.add('hidden');
+    document.getElementById('gameover').classList.remove('hidden');
+
+    document.getElementById('final-red-score').textContent = state.red_score;
+    document.getElementById('final-blue-score').textContent = state.blue_score;
+
+    const winnerText = document.getElementById('winner-text');
+    winnerText.className = 'winner-text winner-' + state.winner;
+    if (state.winner === 'tie') {
+      winnerText.textContent = "It's a tie!";
+    } else {
+      winnerText.textContent = `${state.winner.toUpperCase()} team wins!`;
+    }
+
+    renderBoard(state, document.getElementById('final-board'), false);
+  }
+</script>
+</body>
+</html>

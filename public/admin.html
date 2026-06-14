@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    background: #fafafa;
+    color: #2c3e50;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  h1, h2 { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  .badge {
+    display: inline-block;
+    background: #ecf0f1;
+    color: #2c3e50;
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-size: 13px;
+    font-weight: normal;
+    vertical-align: middle;
+  }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+  button {
+    padding: 6px 12px;
+    font-size: 14px;
+    border: none;
+    border-radius: 4px;
+    background: #2c3e50;
+    color: #fff;
+    cursor: pointer;
+  }
+  button.danger { background: #e74c3c; }
+  button:hover { opacity: 0.9; }
+  input[type=text] {
+    padding: 6px 10px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  .image-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  .row-form { margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #e0e0e0;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    background: none;
+    color: #95a5a6;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 10px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: -2px;
+  }
+  .tab-btn:hover { opacity: 1; color: #2c3e50; }
+  .tab-btn.active {
+    color: #2c3e50;
+    border-bottom-color: #2c3e50;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Drop zone / upload */
+  .drop-zone {
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    padding: 32px 16px;
+    text-align: center;
+    color: #95a5a6;
+    cursor: pointer;
+    margin-bottom: 12px;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .drop-zone:hover {
+    border-color: #aaa;
+    color: #7f8c8d;
+  }
+  .drop-zone.dragover {
+    border-color: #2c3e50;
+    background: #f5f7f8;
+    color: #2c3e50;
+  }
+  .preview-list {
+    margin: 12px 0;
+  }
+  .preview-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .preview-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex-shrink: 0;
+    background: #f0f0f0;
+  }
+  .preview-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .preview-size {
+    color: #95a5a6;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .preview-status {
+    width: 22px;
+    text-align: center;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+  .preview-status.success { color: #27ae60; }
+  .preview-status.error { color: #e74c3c; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Admin Panel</h1>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-btn-words" data-tab="words">Words</button>
+    <button class="tab-btn" id="tab-btn-images" data-tab="images">Images</button>
+  </div>
+
+  <!-- WORDS TAB -->
+  <div class="tab-panel active" id="tab-words">
+    <div class="card">
+      <h2>Words <span id="word-count-badge" class="badge"></span></h2>
+      <div class="row-form">
+        <input type="text" id="new-word" placeholder="New word">
+        <button id="add-word-btn">Add Word</button>
+      </div>
+      <table>
+        <thead><tr><th>Word</th><th></th></tr></thead>
+        <tbody id="words-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- IMAGES TAB -->
+  <div class="tab-panel" id="tab-images">
+    <div class="card">
+      <h2>Upload Images</h2>
+      <div class="drop-zone" id="drop-zone">
+        Drag &amp; drop images here or click to browse
+      </div>
+      <input type="file" id="image-file-input" accept="image/*" multiple style="display:none">
+      <div class="preview-list" id="preview-list"></div>
+      <button id="upload-all-btn" disabled>Upload All</button>
+    </div>
+
+    <div class="card">
+      <h2>Images</h2>
+      <table>
+        <thead><tr><th>Preview</th><th>Filename</th><th></th></tr></thead>
+        <tbody id="images-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Games</h2>
+    <table>
+      <thead><tr><th>ID</th><th>State</th><th>Red Score</th><th>Blue Score</th><th>Current Team</th></tr></thead>
+      <tbody id="games-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  async function loadWords() {
+    const res = await fetch('/api/words');
+    const words = await res.json();
+    document.getElementById('word-count-badge').textContent = words.length;
+    const tbody = document.getElementById('words-table');
+    tbody.innerHTML = '';
+    for (const w of words) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(w.word)}</td><td><button class="danger" data-id="${w.id}">Delete</button></td>`;
+      tr.querySelector('button').addEventListener('click', async () => {
+        await fetch(`/api/words/${w.id}`, { method: 'DELETE' });
+        loadWords();
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  document.getElementById('add-word-btn').addEventListener('click', async () => {
+    const input = document.getElementById('new-word');
+    const word = input.value.trim();
+    if (!word) return;
+    const res = await fetch('/api/words', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ word }),
+    });
+    if (res.ok) {
+      input.value = '';
+      loadWords();
+    } else {
+      const err = await res.json();
+      alert(err.error || 'Error adding word');
+    }
+  });
+
+  async function loadImages() {
+    const res = await fetch('/api/images');
+    const images = await res.json();
+    const tbody = document.getElementById('images-table');
+    tbody.innerHTML = '';
+    for (const img of images) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><img class="image-thumb" src="${img.url}"></td><td>${escapeHtml(img.filename || '')}</td><td><button class="danger" data-id="${img.id}">Delete</button></td>`;
+      tr.querySelector('button').addEventListener('click', async () => {
+        await fetch(`/api/images/${img.id}`, { method: 'DELETE' });
+        loadImages();
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  // ---------- Image upload (drag & drop) ----------
+  let selectedFiles = [];
+
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('image-file-input');
+  const previewList = document.getElementById('preview-list');
+  const uploadAllBtn = document.getElementById('upload-all-btn');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', () => {
+    addFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    addFiles(e.dataTransfer.files);
+  });
+
+  function addFiles(fileList) {
+    for (const file of fileList) {
+      if (!file.type.startsWith('image/')) continue;
+      selectedFiles.push({ file, status: null });
+    }
+    renderPreviewList();
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function renderPreviewList() {
+    previewList.innerHTML = '';
+    for (const entry of selectedFiles) {
+      const item = document.createElement('div');
+      item.className = 'preview-item';
+
+      const thumb = document.createElement('img');
+      thumb.className = 'preview-thumb';
+      thumb.src = URL.createObjectURL(entry.file);
+      item.appendChild(thumb);
+
+      const name = document.createElement('div');
+      name.className = 'preview-name';
+      name.textContent = entry.file.name;
+      item.appendChild(name);
+
+      const size = document.createElement('div');
+      size.className = 'preview-size';
+      size.textContent = formatSize(entry.file.size);
+      item.appendChild(size);
+
+      const status = document.createElement('div');
+      status.className = 'preview-status';
+      if (entry.status === 'success') {
+        status.classList.add('success');
+        status.textContent = '✓';
+      } else if (entry.status === 'error') {
+        status.classList.add('error');
+        status.textContent = '✗';
+      }
+      item.appendChild(status);
+
+      previewList.appendChild(item);
+    }
+    uploadAllBtn.disabled = selectedFiles.length === 0;
+  }
+
+  function readFileAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  uploadAllBtn.addEventListener('click', async () => {
+    uploadAllBtn.disabled = true;
+    for (const entry of selectedFiles) {
+      try {
+        const formData = new FormData();
+        formData.append('file', entry.file, entry.file.name);
+        const res = await fetch('/api/images', {
+          method: 'POST',
+          body: formData,
+        });
+        entry.status = res.ok ? 'success' : 'error';
+      } catch (e) {
+        entry.status = 'error';
+      }
+      renderPreviewList();
+    }
+    loadImages();
+  });
+
+  async function loadGames() {
+    const res = await fetch('/api/games');
+    const games = await res.json();
+    const tbody = document.getElementById('games-table');
+    tbody.innerHTML = '';
+    for (const g of games) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(g.id)}</td><td>${g.state}</td><td>${g.red_score}</td><td>${g.blue_score}</td><td>${g.current_team}</td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  loadWords();
+  loadImages();
+  loadGames();
+</script>
+</body>
+</html>

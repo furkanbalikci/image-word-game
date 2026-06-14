@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(node server.js)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/admin)",
+      "Bash(curl -s http://localhost:3000/api/words)",
+      "Bash(curl -s http://localhost:3000/api/games)",
+      "Bash(kill %1)",
+      "Bash(lsof -ti:3000)",
+      "Bash(xargs kill -9)",
+      "Bash(node test_play.js)",
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(sqlite3 data/game.db \".schema images\")",
+      "Bash(sqlite3 data/game.db \"DROP TABLE images;\")",
+      "Bash(sqlite3 data/game.db \"DELETE FROM words;\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(len\\(d\\)\\); print\\(d[:8]\\)\")",
+      "Bash(node -e \"require\\('playwright'\\)\")",
+      "Bash(npx --yes playwright --version)",
+      "Bash(curl -s -o /dev/null -w \"Server status: %{http_code}\\\\n\" http://localhost:3000/)",
+      "Bash(node verify.js)",
+      "Bash(curl -s -X POST http://localhost:3000/api/images -F \"file=@/tmp/test-upload.png;filename=test-upload.png\")",
+      "Bash(curl -s http://localhost:3000/api/images)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\([x for x in d if x['filename']=='test-upload.png']\\)\")",
+      "Bash(curl -s -X DELETE http://localhost:3000/api/images/36)"
+    ]
+  }
+}
